@@ -126,8 +126,9 @@ class Model(object):
 
 
 def fit_predict(data):
-    densities = InfluenceSpace(n_neighbors=round((len(data)*.05))).run(data)
-    labels = Model().run(densities[:,0], densities[:,1])
-    strata_scores = np.concatenate([densities, labels[:, None]], axis=1)
-    re_sorted = np.argsort(strata_scores[:, 2])
-    return strata_scores[re_sorted][:, 3]
+    """Return each row's outlier stratum (1 = most inlying), in the original row order."""
+    densities = InfluenceSpace(n_neighbors=round(len(data) * .05)).run(data)
+    sorted_labels = Model().run(densities[:, 0], densities[:, 1])
+    labels = np.empty_like(sorted_labels)
+    labels[densities[:, 2].astype(int)] = sorted_labels
+    return labels
