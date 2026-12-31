@@ -1,11 +1,12 @@
 import numpy as np
-from scipy.spatial.distance import pdist, squareform
 
 from ross import helpers
 from ross.exceptions import (
-    DuplicatePointsError, InputTypeError, InvalidInputError,
-    InvalidScoresError, NeighborhoodSizeError, NoOutliersError,
+    InputTypeError, InvalidInputError, InvalidScoresError,
+    NeighborhoodSizeError, NoOutliersError,
 )
+from ross.influence import density_scores, inflo_scores
+from ross.neighbors import k_nearest
 
 
 class InfluenceSpace(object):
@@ -17,49 +18,12 @@ class InfluenceSpace(object):
         """Return an (N, 3) array of [INFLO, density score, original index],
         sorted ascending by density score."""
         self._initialize_model(data)
-        dist_mat = squareform(pdist(data, metric=self.distance_metric))
-        neighbors, density, knn_dist_sum = self._get_neighborhoods(dist_mat)
-        inflo = self._get_inflo(neighbors, density)
-        stratification_params = np.column_stack([inflo, inflo + knn_dist_sum])
+        distances, indices = k_nearest(
+            data, self.n_neighbors, metric=self.distance_metric)
+        inflo = inflo_scores(distances, indices)
+        stratification_params = np.column_stack(
+            [inflo, density_scores(distances, inflo)])
         return helpers.sort_by_position(stratification_params, 1)
-
-    def _get_neighborhoods(self, dist_mat):
-        """Return kNN indices without self (N, k), densities 1 / k_dist,
-        and kNN distance sums."""
-        k = self.n_neighbors
-        nearest = np.argpartition(dist_mat, k, axis=1)[:, :k + 1]
-        nearest_dist = np.take_along_axis(dist_mat, nearest, axis=1)
-        with np.errstate(divide='ignore'):
-            density = 1 / nearest_dist.max(axis=1)
-        self._check_densities_finite(density)
-        is_self = nearest == np.arange(self.n_samples)[:, None]
-        neighbors = nearest[~is_self].reshape(self.n_samples, k)
-        return neighbors, density, nearest_dist.sum(axis=1)
-
-    def _get_reverse_neighbors(self, neighbors):
-        """Return a list whose entry j holds every point that has j among
-        its k nearest neighbors."""
-        targets = neighbors.ravel()
-        order = np.argsort(targets, kind='stable')
-        sources = np.repeat(np.arange(self.n_samples), self.n_neighbors)
-        counts = np.bincount(targets, minlength=self.n_samples)
-        return np.split(sources[order], np.cumsum(counts)[:-1])
-
-    def _get_inflo(self, neighbors, density):
-        """INFLO(x): mean density over the influence space kNN(x) | RNN(x),
-        divided by den(x)."""
-        reverse_neighbors = self._get_reverse_neighbors(neighbors)
-        inflo = np.empty(self.n_samples)
-        for idx in range(self.n_samples):
-            influence_space = np.union1d(
-                neighbors[idx], reverse_neighbors[idx])
-            inflo[idx] = (density[influence_space].sum()
-                          / (len(influence_space) * density[idx]))
-        if np.isnan(inflo).any():
-            raise InvalidScoresError(
-                f"Neighborhood size {self.n_neighbors} is too small to "
-                "discriminate outlier clusters.")
-        return inflo
 
     def _initialize_model(self, data):
         if type(data) is not np.ndarray or data.ndim != 2:
@@ -80,13 +44,6 @@ class InfluenceSpace(object):
                 f"Neighborhood size {self.n_neighbors} must be at least 1 "
                 f"and below the sample count {n_rows}.")
         self.n_samples = n_rows
-
-    def _check_densities_finite(self, densities):
-        if not np.isfinite(densities).all():
-            raise DuplicatePointsError(
-                "A k-distance is zero: some points have at least "
-                f"{self.n_neighbors} exact duplicates. Deduplicate the data "
-                "or increase the neighborhood size.")
 
 
 class Model(object):
