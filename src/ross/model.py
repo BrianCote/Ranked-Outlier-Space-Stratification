@@ -23,7 +23,7 @@ class InfluenceSpace(object):
         k_nearest_idx = np.argpartition(dist_mat[:, idx], range(self.n_neighbors + 1))[1:self.n_neighbors + 1]
         k_nearest_dist = bn.partition(dist_mat[:, idx], self.n_neighbors)
         local_density = 1 / k_nearest_dist[self.n_neighbors]
-        knn_dist = sum(k_nearest_dist[1:self.n_neighbors + 1])
+        knn_dist = np.sum(k_nearest_dist[:self.n_neighbors + 1])
         return np.array([k_nearest_idx, local_density, knn_dist], dtype=object)
 
     def _get_influence_space(self, dist_mat):

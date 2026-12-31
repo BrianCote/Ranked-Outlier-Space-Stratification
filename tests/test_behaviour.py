@@ -24,7 +24,6 @@ class TestBehaviour(unittest.TestCase):
             with self.subTest(dataset=name):
                 np.testing.assert_array_equal(model.fit_predict(data), labels)
 
-    @unittest.expectedFailure  # master's kNN-sum slice depends on input row order
     def test_row_permutation_permutes_labels(self):
         for name, (data, _, labels) in self.cases.items():
             with self.subTest(dataset=name):
