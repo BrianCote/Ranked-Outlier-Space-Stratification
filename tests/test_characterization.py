@@ -15,7 +15,8 @@ class TestCharacterization(unittest.TestCase):
             with self.subTest(dataset=name):
                 data, _ = generate()
                 expected = np.load(FIXTURE_DIR / f'{name}.npy')
-                np.testing.assert_array_equal(model.fit_predict(data), expected)
+                np.testing.assert_array_equal(
+                    model.fit_predict(data), expected)
 
 
 if __name__ == '__main__':

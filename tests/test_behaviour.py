@@ -28,7 +28,8 @@ class TestBehaviour(unittest.TestCase):
         for name, (data, _, labels) in self.cases.items():
             with self.subTest(dataset=name):
                 order = np.random.default_rng(1).permutation(len(data))
-                np.testing.assert_array_equal(model.fit_predict(data[order]), labels[order])
+                np.testing.assert_array_equal(
+                    model.fit_predict(data[order]), labels[order])
 
     def test_top_stratum_holds_only_planted_outliers(self):
         for name, (_, is_outlier, labels) in self.cases.items():

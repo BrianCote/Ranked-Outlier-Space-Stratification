@@ -19,7 +19,8 @@ class DuplicatePointsError(InvalidInputError):
 
 
 class InvalidScoresError(RossError, ValueError):
-    """INFLO or density scores are mismatched, NaN, non-positive or unsorted."""
+    """INFLO or density scores are mismatched, NaN, non-positive or
+    unsorted."""
 
 
 class NoOutliersError(RossError, ValueError):
