@@ -2,6 +2,10 @@ import numpy as np
 from scipy.spatial.distance import pdist, squareform
 
 from ross import helpers
+from ross.exceptions import (
+    DuplicatePointsError, InputTypeError, InvalidInputError,
+    InvalidScoresError, NeighborhoodSizeError, NoOutliersError,
+)
 
 
 class InfluenceSpace(object):
@@ -45,28 +49,28 @@ class InfluenceSpace(object):
             influence_space = np.union1d(neighbors[idx], reverse_neighbors[idx])
             inflo[idx] = density[influence_space].sum() / (len(influence_space) * density[idx])
         if np.isnan(inflo).any():
-            raise ValueError("Neighborhood Value {} not large enough to discriminate outlier clusters effectively."
+            raise InvalidScoresError("Neighborhood Value {} not large enough to discriminate outlier clusters effectively."
                              .format(self.n_neighbors))
         return inflo
 
     def _initialize_model(self, data):
         if type(data) is not np.ndarray or data.ndim != 2:
-            raise TypeError("[Error] Data must be a 2-D numpy array, not {}".format(type(data)))
+            raise InputTypeError("[Error] Data must be a 2-D numpy array, not {}".format(type(data)))
         if np.isnan(data).any():
-            raise ValueError("[Error] NaN values contained in data")
+            raise InvalidInputError("[Error] NaN values contained in data")
         if data.shape[1] > data.shape[0]:
-            raise ValueError("[Error] Number of columns may not exceed number of records: {} vs {}"
+            raise InvalidInputError("[Error] Number of columns may not exceed number of records: {} vs {}"
                              .format(data.shape[1], data.shape[0]))
         if type(self.n_neighbors) is not int:
-            raise TypeError("[Error] Neighborhood must be a discrete integer, not {}".format(type(self.n_neighbors)))
+            raise InputTypeError("[Error] Neighborhood must be a discrete integer, not {}".format(type(self.n_neighbors)))
         if not 1 <= self.n_neighbors < data.shape[0]:
-            raise ValueError("[Error] Neighborhood size {} must be at least 1 and below the sample count {}."
+            raise NeighborhoodSizeError("[Error] Neighborhood size {} must be at least 1 and below the sample count {}."
                              .format(self.n_neighbors, data.shape[0]))
         self.n_samples = len(data)
 
     def _check_densities_finite(self, densities):
         if not np.isfinite(densities).all():
-            raise ValueError("[Error] A k-distance is zero: some points have at least {} exact duplicates. "
+            raise DuplicatePointsError("[Error] A k-distance is zero: some points have at least {} exact duplicates. "
                              "Deduplicate the data or increase the neighborhood size.".format(self.n_neighbors))
         
         
@@ -109,19 +113,19 @@ class Model(object):
         self.n_samples = len(inflo_scores)
 
         if not self.n_samples == len(density_scores):
-            raise Exception("[Error] Mismatched size of inflo and density arrays")
+            raise InvalidScoresError("[Error] Mismatched size of inflo and density arrays")
         for arr in [density_scores, inflo_scores]:
             if np.isnan(arr).any():
-                raise Exception("[Error] NaN values contained in INFLO/Density Scores.")
+                raise InvalidScoresError("[Error] NaN values contained in INFLO/Density Scores.")
             if np.array(arr <= 0).any():
-                raise Exception("[Error] Negative densities/INFLO scores not permitted.")
+                raise InvalidScoresError("[Error] Negative densities/INFLO scores not permitted.")
         if not np.array(np.diff(density_scores) >= 0).all():
-            raise Exception("[Error] Density scores must be ordered ascending.")
+            raise InvalidScoresError("[Error] Density scores must be ordered ascending.")
 
     def _build_threshold(self, inflo_scores):
         self.gen_threshold = np.mean(inflo_scores) + np.var(inflo_scores)
         if self.gen_threshold > max(inflo_scores):
-            raise Exception("[Error] All points would be labeled inliers. Threshold {}, Max INFLO {}"
+            raise NoOutliersError("[Error] All points would be labeled inliers. Threshold {}, Max INFLO {}"
                             .format(self.gen_threshold, max(inflo_scores)))
 
 
