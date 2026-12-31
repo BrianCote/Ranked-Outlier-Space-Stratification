@@ -71,26 +71,21 @@ class InfluenceSpace(object):
         
         
 class Model(object):
-    '''
-    Ranked Outlier Space Stratification
-    Takes in an ordered set of density function and (A)INFLO scores and stratifies into respective density strata 
-    '''
+    """Ranked Outlier Space Stratification: head/tail breaks on density scores, stopped by mean INFLO."""
+
     def __init__(self):
         self.cut = 0
         self.layer = 1
         self.gen_threshold = 0
 
     def run(self, inflo_scores, density_scores):
-        """
-        Input: inflo and Density scores corresponding to underlying data, and ordered w.r.t. density_scores
-        Output: Scores partitioned into underlying density-based strata.
-        """
+        """Label scores, sorted ascending by density score, with strata 1, 2, ...; higher is more outlying."""
         self._initialize_function(inflo_scores, density_scores)
         self._build_threshold(inflo_scores)
 
         labels = np.zeros(self.n_samples)
         break_code = False
-        while break_code is False:
+        while not break_code:
             pre_cut = self.cut
             break_code = self._calc_strata(inflo_scores, density_scores)
             labels[pre_cut:self.cut] = self.layer
@@ -99,21 +94,16 @@ class Model(object):
         return labels
 
     def _calc_strata(self, inflo_scores, density_scores):
-        """
-        Determines the current candidate strata's avg density and finds the cut-point when the values surpass.
-        If within this new strata the avg inflo surpasses the threshold, end and call the rest anomalous.
-        """
-        avg_density = np.mean(density_scores[self.cut:])
-        if len(density_scores[self.cut:]) == 1:
+        """Cut the tail at its mean density score; return True once the new stratum's mean INFLO hits the threshold."""
+        if self.n_samples - self.cut == 1:
             return True
-        new_cut = next((density[0] for density in enumerate(density_scores) if density[1] > avg_density), None)
-        if new_cut is None:
+        avg_density = np.mean(density_scores[self.cut:])
+        new_cut = int(np.searchsorted(density_scores, avg_density, side='right'))
+        if new_cut == self.n_samples:
             return True
         adj_inflo_avg = np.mean(inflo_scores[self.cut:new_cut])
         self.cut = new_cut
-        if adj_inflo_avg < self.gen_threshold:
-            return False
-        return True
+        return bool(adj_inflo_avg >= self.gen_threshold)
 
     def _initialize_function(self, inflo_scores, density_scores):
         self.n_samples = len(inflo_scores)
