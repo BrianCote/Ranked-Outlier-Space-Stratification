@@ -34,5 +34,13 @@ class TestInputGuards(unittest.TestCase):
             model.InfluenceSpace(n_neighbors=3).run(data)
 
 
+class TestStratificationEdgeCases(unittest.TestCase):
+    def test_tied_tail_ends_stratification(self):
+        inflo_scores = np.array([1.0, 1.0, 1.0, 1.0, 5.0])
+        density_scores = np.full(5, 2.0)
+        labels = model.Model().run(inflo_scores, density_scores)
+        self.assertEqual(labels.shape, (5,))
+
+
 if __name__ == '__main__':
     unittest.main()

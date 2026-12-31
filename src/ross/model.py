@@ -140,7 +140,9 @@ class Model(object):
         avg_density = np.mean(density_scores[self.cut:])
         if len(density_scores[self.cut:]) == 1:
             return True
-        new_cut = next(density[0] for density in enumerate(density_scores) if density[1] > avg_density)
+        new_cut = next((density[0] for density in enumerate(density_scores) if density[1] > avg_density), None)
+        if new_cut is None:
+            return True
         adj_inflo_avg = np.mean(inflo_scores[self.cut:new_cut])
         self.cut = new_cut
         if adj_inflo_avg < self.gen_threshold:
