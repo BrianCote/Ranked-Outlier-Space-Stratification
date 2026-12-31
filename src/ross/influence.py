@@ -1,6 +1,8 @@
 import numpy as np
 from scipy import sparse
 
+from ross.exceptions import DuplicatePointsError
+
 
 def influence_space(indices):
     """Return the (N, N) boolean sparse matrix whose row x marks
@@ -13,10 +15,25 @@ def influence_space(indices):
     return (knn + knn.T).astype(bool)
 
 
+def k_distances(distances):
+    """Return each point's k-distance, flooring zeros from exact duplicates
+    at the smallest positive k-distance."""
+    k_dist = distances[:, -1]
+    is_zero = k_dist == 0
+    if is_zero.all():
+        raise DuplicatePointsError(
+            "Every k-distance is zero: each point has at least k exact "
+            "duplicates. Deduplicate the data or increase the neighborhood "
+            "size.")
+    if is_zero.any():
+        k_dist = np.where(is_zero, k_dist[~is_zero].min(), k_dist)
+    return k_dist
+
+
 def inflo_scores(distances, indices):
     """INFLO(x): mean density over IS(x) divided by den(x), where
     den = 1 / k-distance."""
-    density = 1 / distances[:, -1]
+    density = 1 / k_distances(distances)
     space = influence_space(indices)
     space_density_sum = space.astype(float) @ density
     return space_density_sum / (space.sum(axis=1) * density)

@@ -37,10 +37,17 @@ class TestInputGuards(unittest.TestCase):
         with self.assertRaises(exceptions.NeighborhoodSizeError):
             ROSS(n_neighbors=50).fit(_gaussian(50))
 
-    def test_rejects_zero_k_distance_from_duplicates(self):
-        data = np.vstack([_gaussian(50), np.full((4, 2), 10.0)])
+    def test_rejects_data_where_every_k_distance_is_zero(self):
+        data = np.repeat(_gaussian(10), 4, axis=0)
         with self.assertRaises(exceptions.DuplicatePointsError):
             ROSS(n_neighbors=3).fit(data)
+
+    def test_duplicates_share_a_stratum_and_stay_finite(self):
+        data = np.vstack([_gaussian(200), np.full((15, 2), 0.1)])
+        fitted = ROSS(n_neighbors=10).fit(data)
+        self.assertTrue(np.isfinite(fitted.inflo_).all())
+        self.assertEqual(len(set(fitted.strata_[-15:])), 1)
+        self.assertEqual(fitted.strata_[-1], 1)
 
 
 class TestScoreGuards(unittest.TestCase):

@@ -15,7 +15,7 @@ class NeighborhoodSizeError(RossError, ValueError):
 
 
 class DuplicatePointsError(InvalidInputError):
-    """Exact duplicates make a k-distance zero, so density is undefined."""
+    """Every k-distance is zero, so no density can be defined."""
 
 
 class InvalidScoresError(RossError, ValueError):
