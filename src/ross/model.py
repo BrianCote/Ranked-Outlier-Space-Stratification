@@ -10,7 +10,6 @@ class InfluenceSpace(object):
     def __init__(self, distance_metric='euclidean', n_neighbors=30):
         self.distance_metric = distance_metric
         self.n_neighbors = n_neighbors
-        self.standardization_eps = 0.5
 
     def run(self, data):
         self._initialize_model(data)
@@ -104,11 +103,10 @@ class Model(object):
     Ranked Outlier Space Stratification
     Takes in an ordered set of density function and (A)INFLO scores and stratifies into respective density strata 
     '''
-    def __init__(self, binary_flag = False):
+    def __init__(self):
         self.cut = 0
         self.layer = 1
         self.gen_threshold = 0
-        self.binary_flag = binary_flag
 
     def run(self, inflo_scores, density_scores):
         """
@@ -121,16 +119,11 @@ class Model(object):
         labels = np.zeros(self.n_samples)
         break_code = False
         while break_code is False:
-            if self.cut > self.n_samples:
-                break
             pre_cut = self.cut
             break_code = self._calc_strata(inflo_scores, density_scores)
             labels[pre_cut:self.cut] = self.layer
             self.layer += 1
         labels[self.cut:] = self.layer
-        if self.binary_flag:
-            labels = np.array([-1 if val >= self.layer-1 else 1 for val in labels])
-            anom_percent = np.count_nonzero(labels == -1)/len(labels)
         return labels
 
     def _calc_strata(self, inflo_scores, density_scores):
@@ -168,9 +161,9 @@ class Model(object):
                             .format(self.gen_threshold, max(inflo_scores)))
 
 
-def fit_predict(data, binary_flag=False):
+def fit_predict(data):
     densities = InfluenceSpace(n_neighbors=round((len(data)*.05))).run(data)
-    labels = Model(binary_flag=binary_flag).run(densities[:,0], densities[:,1])
+    labels = Model().run(densities[:,0], densities[:,1])
     strata_scores = np.concatenate([densities, labels[:, None]], axis=1)
     re_sorted = np.argsort(strata_scores[:, 2])
     return strata_scores[re_sorted][:, 3]
