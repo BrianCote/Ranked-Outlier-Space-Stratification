@@ -15,6 +15,7 @@ class InfluenceSpace(object):
         self._initialize_model(data)
         dist_mat = squareform(pdist(data, metric=self.distance_metric))
         is_params = self._get_influence_space(dist_mat)
+        self._check_densities_finite(is_params[:, 1].astype(float))
         stratification_params = self._get_stratification_params(is_params)
         ordered_strat_params = helpers.sort_by_position(stratification_params, 1)
         return ordered_strat_params
@@ -70,8 +71,8 @@ class InfluenceSpace(object):
                 total_density += params[int(obj)][1]
             inflo_score = total_density / (len(params[idx][4]) * params[idx][1])
             density_score = inflo_score + params[idx][2]
-            if inflo_score is np.nan:
-                raise Exception("Neighborhood Value {} not large enough to discriminate outlier clusters effectively."
+            if np.isnan(inflo_score):
+                raise ValueError("Neighborhood Value {} not large enough to discriminate outlier clusters effectively."
                                 .format(self.n_neighbors))
             return np.array([inflo_score, density_score], dtype=object)
 
@@ -82,20 +83,25 @@ class InfluenceSpace(object):
         return strat_params
 
     def _initialize_model(self, data):
+        if type(data) is not np.ndarray or data.ndim != 2:
+            raise TypeError("[Error] Data must be a 2-D numpy array, not {}".format(type(data)))
+        if np.isnan(data).any():
+            raise ValueError("[Error] NaN values contained in data")
+        if data.shape[1] > data.shape[0]:
+            raise ValueError("[Error] Number of columns may not exceed number of records: {} vs {}"
+                             .format(data.shape[1], data.shape[0]))
+        if type(self.n_neighbors) is not int:
+            raise TypeError("[Error] Neighborhood must be a discrete integer, not {}".format(type(self.n_neighbors)))
+        if not 1 <= self.n_neighbors < data.shape[0]:
+            raise ValueError("[Error] Neighborhood size {} must be at least 1 and below the sample count {}."
+                             .format(self.n_neighbors, data.shape[0]))
         self.n_samples = len(data)
         self.iterable = range(self.n_samples)
 
-        if type(data) is not np.ndarray:
-            raise Exception("[Error] Data must be imported as an nxm data array, not {}".format(type(data)))
-        if np.isnan(data).any():
-            raise Exception("[Error] NaN values contained in data")
-        if data.shape[1] > data.shape[0]:
-            raise Exception("[Error] Number of columns may not exceed number of records: {} vs {}"
-                            .format(data.shape[1], data.shape[0]))
-        if self.n_neighbors > data.shape[0]:
-            raise Exception("[Error] Neighborhood range greater than the number of samples in the data.")
-        if type(self.n_neighbors) is not int:
-            raise Exception("[Error] Neighborhood must be a discrete integer, not {}".format(type(self.n_neighbors)))
+    def _check_densities_finite(self, densities):
+        if not np.isfinite(densities).all():
+            raise ValueError("[Error] A k-distance is zero: some points have at least {} exact duplicates. "
+                             "Deduplicate the data or increase the neighborhood size.".format(self.n_neighbors))
         
         
 class Model(object):
