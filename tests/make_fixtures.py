@@ -1,4 +1,5 @@
-"""Regenerate characterization fixtures from the current model; run only on deliberate output changes."""
+"""Regenerate characterization fixtures from the current model.
+Run only for a deliberate change in output."""
 from pathlib import Path
 
 import numpy as np
