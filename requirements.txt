@@ -1,7 +1,4 @@
 numpy
-pandas
-bottleneck
 scipy
-functools
-scikit-learn
+bottleneck
 tqdm

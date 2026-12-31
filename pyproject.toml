@@ -1,6 +1,25 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
+requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "RankedOutliers"
+version = "1.1.0"
+description = "Outlier detection model that stratifies an NxM array into levels of outlierness"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Lee Cote", email = "brian.lee.cote@gmail.com" }]
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "bottleneck", "tqdm"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/BrianCote/Ranked-Outlier-Space-Stratification"
+"Bug Tracker" = "https://github.com/BrianCote/Ranked-Outlier-Space-Stratification/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
